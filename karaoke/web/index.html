@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Any Karaoke Locally (AKL)</title><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/font/satoshi.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body class="operator">
+<header class="top">
+  <div class="brand" title="Any Karaoke Locally">AKL <i></i> KARAOKE</div>
+  <nav aria-label="Режим работы"><button id="deskTab" aria-pressed="true">Пульт</button><button id="packTab" aria-pressed="false">Паки</button></nav>
+  <button id="open">＋ Добавить песню</button>
+  <button id="stage"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2H22V15H2ZM12 15V18M6 18H18"/></svg> Второй экран</button>
+  <time id="wallClock"></time><button id="openSettings" aria-label="Настройки" title="Настройки">⚙</button>
+</header>
+<main class="deck">
+  <section class="track console" aria-label="Микшер и воспроизведение">
+   <div class="bank">
+    <section class="prompter">
+      <h2>Суфлёр</h2>
+      <div class="lcd" id="lyricsType">ПО СЛОВАМ</div><a id="lyricCredit" href="https://lrc.red/" target="_blank" rel="noopener noreferrer" hidden>lrc.red ↗</a>
+      <div id="lyrics" class="lyrics" tabindex="0" aria-label="Текст с таймкодами"></div>
+      <div class="tools"><button id="findLyrics">Найти текст</button><label class="button file" title="TTML, LRC, SRT">Текст из файла<input type="file" id="lyricFile" accept=".ttml,.lrc,.srt,.txt"></label></div>
+    </section>
+      <div class="strip mixOriginal">
+        <label for="mixOriginal">Оригинал</label>
+        <output class="lcd" id="mixOriginalValue" for="mixOriginal">0%</output>
+        <div class="well"><div class="ruler" aria-hidden="true"><i>100</i><i>80</i><i>60</i><i>40</i><i>20</i><i>0</i></div>
+          <input id="mixOriginal" type="range" min="0" max="100" value="0" aria-label="Оригинал">
+          <div class="meter" aria-hidden="true"><div></div></div>
+        </div>
+        <button data-mute="mixOriginal" aria-label="Оригинал · включить звук" aria-pressed="true">ON</button>
+      </div>
+      <div class="strip mixBacking">
+        <label for="mixBacking">Минус</label>
+        <output class="lcd" id="mixBackingValue" for="mixBacking">100%</output>
+        <div class="well"><div class="ruler" aria-hidden="true"><i>100</i><i>80</i><i>60</i><i>40</i><i>20</i><i>0</i></div>
+          <input id="mixBacking" type="range" min="0" max="100" value="100" aria-label="Минус">
+          <div class="meter" aria-hidden="true"><div></div></div>
+        </div>
+        <button data-mute="mixBacking" aria-label="Минус · включить звук" aria-pressed="true">ON</button>
+      </div>
+      <div class="strip mixVoice" title="Для чистой подсказки оставьте минус на 100% и оригинал на 0%. Поднимайте вокал от 0 до 100%.">
+        <label for="mixVoice">Вокал</label>
+        <output class="lcd" id="mixVoiceValue" for="mixVoice">0%</output>
+        <div class="well"><div class="ruler" aria-hidden="true"><i>100</i><i>80</i><i>60</i><i>40</i><i>20</i><i>0</i></div>
+          <input id="mixVoice" type="range" min="0" max="100" value="0" aria-label="Вокал">
+          <div class="meter" aria-hidden="true"><div></div></div>
+        </div>
+        <button data-mute="mixVoice" aria-label="Вокал · включить звук" aria-pressed="true">ON</button>
+      </div>
+      <div class="strip mixVideo">
+        <label for="mixVideo">Видео</label>
+        <output class="lcd" id="mixVideoValue" for="mixVideo">0%</output>
+        <div class="well"><input id="mixVideo" type="range" min="0" max="100" value="0" aria-label="Видео"></div>
+        <button data-mute="mixVideo" aria-label="Видео · звук" aria-pressed="true">ON</button>
+      </div>
+      <div class="strip master">
+        <label for="master">Мастер</label>
+        <output class="lcd" id="masterValue" for="master">100%</output>
+        <div class="well"><div class="ruler" aria-hidden="true"><i>100</i><i>80</i><i>60</i><i>40</i><i>20</i><i>0</i></div>
+          <input id="master" type="range" min="0" max="100" value="100" aria-label="Мастер">
+          <div class="meter" aria-hidden="true"><div></div></div>
+        </div>
+        <button data-mute="master" aria-label="Мастер · включить звук" aria-pressed="true">ON</button>
+      </div>
+   </div>
+   <div class="playback">
+    <div class="adjust">
+      <h2>Сдвиг текста</h2>
+      <div class="offset"><button id="earlier" aria-label="Текст раньше">−</button><button class="lcd" id="offset" title="Сбросить сдвиг">0.00s</button><button id="later" aria-label="Текст позже">+</button></div>
+      <button id="separate">Разделить вокал</button>
+    </div>
+    <div class="player">
+     <audio id="audio" preload="auto"></audio>
+     <div class="screen lcd">
+      <button id="nowCover" title="Настройки песни" aria-label="Изменить обложку" hidden></button>
+      <div class="screen-head"><span id="runLight">■</span><span id="mode">DEMO</span><span id="mixMode">КАРАОКЕ</span><canvas width="270" height="32" id="scope" aria-hidden="true"></canvas><button id="songSettings" title="Настройки песни" aria-label="Настройки песни">⚙</button></div>
+      <div class="track-title"><span id="trackArtist">AKL Demo</span> — <strong id="trackTitle">Late Lights</strong></div>
+      <div class="timeline"><span id="elapsed">0:00</span><input aria-label="Позиция" id="seek" type="range" min="0" max="1" step=".05" value="0"><span id="total">0:00</span></div>
+     </div>
+     <div class="transport">
+      <button id="previous" title="Назад на 10 секунд">◀◀ <small>10</small></button>
+      <button id="play" aria-label="Воспроизвести">▶</button>
+      <button id="stop" aria-label="Стоп" title="Стоп">■</button>
+      <button id="forward" title="Вперёд на 10 секунд"><small>10</small> ▶▶</button>
+      <button id="nextSong" aria-label="Следующая песня в очереди" title="Следующая песня">▶▶▏</button>
+     </div>
+    </div>
+   </div>
+  </section>
+  <section class="track monitor" aria-label="Предпросмотр второго экрана">
+    <div class="monitor-tools">
+      <div class="lcd" id="monitorLabel">Предпросмотр</div>
+      <button id="videoMode" hidden>Клип</button>
+      <button id="saveClip" title="Скачать клип для выбранной песни" hidden>↓ Скачать</button>
+      <label class="button file">＋ Видео<input type="file" id="localVideo" accept="video/mp4,video/webm"></label>
+      <button id="expand" title="Увеличить предпросмотр" aria-label="Увеличить предпросмотр">⛶</button>
+    </div>
+    <div class="bezel"><div class="visual" id="visual"><div class="video-frame" id="previewFrame">
+      <div class="art" id="art" aria-hidden="true"></div>
+      <img class="scene-image" alt="" hidden><video class="scene-background" preload="auto" muted playsinline hidden></video>
+      <video id="clip" preload="auto" muted playsinline hidden></video>
+      <div id="youtube" hidden></div>
+      <img class="scene-logo" alt="" hidden>
+      <div id="previewStageLyrics" class="singalong" hidden>
+        <div class="countdown" aria-hidden="true"></div>
+        <div id="previewCurrent" class="sung" dir="auto"></div><div id="previewNext" dir="auto"></div>
+      </div>
+      
+      <div class="song-intro" id="previewIntro"><div class="intro-disc" aria-hidden="true"></div><div class="intro-label"><small>RRM &nbsp; / &nbsp; KARAOKE</small><strong id="introTitle">Late Lights</strong><span id="introArtist">RRM Demo</span></div></div>
+    </div></div></div>
+    <div id="youtubeCaption" class="singalong youtube-caption" hidden><div class="countdown" aria-hidden="true"></div><div id="youtubeCurrent" class="sung" dir="auto"></div><div id="youtubeNext" dir="auto"></div></div>
+  </section>
+  <section class="track library-panel" aria-label="Каталог">
+    <div class="panel-bar">
+      <h2>Каталог</h2>
+      <nav id="filterMode"><button data-filter="all" aria-pressed="true">Все</button><button data-filter="title">Название</button><button data-filter="artist">Исполнитель</button></nav>
+      <input id="catalogFilter" type="search" aria-label="Поиск по каталогу" placeholder="Поиск песен">
+      <span class="lcd" id="catalogCount">0</span>
+    </div>
+    <div class="song-table"><table><thead><tr><th>№</th><th>Название песни</th><th>Исполнитель</th><th>Время</th><th>Минус</th><th>Клип</th><th>Добавить</th></tr></thead><tbody id="catalogRows"></tbody></table><p id="catalogEmpty" hidden>Совпадений нет</p></div>
+  </section>
+  <section class="track queue-panel" aria-label="Очередь выступлений">
+    <nav class="panel-bar" id="lists"><button data-list="queue" aria-pressed="true">Очередь <span id="queueCount">0</span></button><button data-list="history">История <span id="historyCount">0</span></button><button data-list="favorites">Избранное <span id="favoritesCount">0</span></button></nav>
+    <div class="song-table"><table><thead><tr><th>№</th><th>Название песни</th><th>Исполнитель</th><th>Время</th><th id="queueActions">Порядок</th></tr></thead><tbody id="queueRows"></tbody></table><p id="queueEmpty"></p></div>
+  </section>
+</main>
+<section class="pack-workspace" id="packsView" hidden>
+  <div class="track pack-input">
+    <div class="panel-bar"><h2>Создание пака</h2><label class="button file">Импорт ZIP<input id="packImport" type="file" accept=".zip,application/zip"></label></div>
+    <label class="form-field">Название пака<input id="packName" maxlength="80" value="Karaoke Pack"></label>
+    <label class="form-field">Ссылки на YouTube<textarea id="packLines" rows="7" placeholder="По одной ссылке на строку"></textarea></label>
+    <div class="secondary"><button id="packAdd">Добавить ссылки</button><button id="packSearch">Найти песню</button></div>
+    <div class="clip-search"><input type="url" id="playlistUrl" aria-label="Ссылка на плейлист" placeholder="YouTube / Spotify"><button id="playlistImport">Добавить плейлист</button></div>
+    <label class="check"><input type="checkbox" id="packPermission"> У меня есть разрешение на скачивание и перенос этих материалов.</label>
+    <div class="secondary"><button class="primary" id="packBuild">Собрать пак</button><a class="button" id="packExport" download hidden>Скачать ZIP</a></div>
+    <p id="packStatus" role="status" class="lyrics-status"></p>
+  </div>
+  <section class="track"><div class="panel-bar"><h2>Состав пака</h2><span id="packCount">0</span></div><ol class="pack-list" id="packRows"></ol><ul class="pack-errors" id="packErrors"></ul><div id="packHistory" hidden><div class="panel-bar"><h2>Готовые ZIP</h2></div><ul class="pack-list" id="packDownloads"></ul></div></section>
+</section>
+<footer><span id="lamp"></span><span id="status" role="status">Готово</span><span id="lyricsStatus" role="status" hidden></span><button id="cancel" hidden>Отмена</button><label id="compute">Обработка <select id="device"><option value="auto">Auto</option><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option><option value="directml" disabled>DirectML</option></select></label></footer>
+<dialog id="clipDialog">
+  <form method="dialog">
+    <div class="dialog-top"><h2>Выбрать клип</h2><button aria-label="Закрыть" formnovalidate>✕</button></div>
+    <strong id="clipSong"></strong>
+    <div class="clip-search"><input type="search" id="clipQuery" aria-label="Поиск клипов на YouTube" placeholder="Исполнитель и название песни" maxlength="160" autofocus><button type="button" id="clipSearch">Найти на YouTube</button><button type="button" id="clipCancel" hidden>Отмена</button></div>
+    <div id="clipResults"></div>
+    <output id="clipHint" aria-live="polite"></output>
+    <label class="form-field">Ссылка на YouTube, Vimeo или Dailymotion<input id="clipSource" type="url" maxlength="2048" placeholder="https://…" required></label>
+    <button type="button" id="previewClipLink">▶ Превью по ссылке</button>
+    <p>AKL сохранит MP4 со звуком до 720p. Громкость регулируется ползунком «Видео».</p>
+    <label id="clipRights" class="check"><input id="clipPermission" type="checkbox" required> Сервис и правообладатель разрешают мне скачать и использовать этот клип.</label>
+    <label class="check" id="replaceClipRow"><input id="replaceClip" type="checkbox"> Заменить сохранённое видео этой песни.</label>
+    <button id="startClip" type="button" class="primary">Скачать и прикрепить</button>
+    <button id="resetPackClip" type="button" hidden>Вернуть исходное видео</button>
+  </form>
+</dialog>
+<dialog id="songDialog">
+ <form method="dialog">
+   <div class="dialog-top"><h2>Настройки песни</h2><button aria-label="Закрыть">✕</button></div>
+   <div class="song-card"><div class="intro-disc" id="coverPreview"></div><div><strong id="settingsTitle"></strong><p id="settingsArtist"></p><span id="settingsOffset"></span></div></div>
+   <div class="cover-actions">
+     <label class="button file">Выбрать обложку<input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp"></label>
+     <button id="youtubeCover" type="button">Из YouTube</button>
+   </div>
+   <fieldset><legend>Поиск обложки альбома</legend>
+     <label class="form-field">Песня<input id="coverTitle" maxlength="250"></label>
+     <label class="form-field">Исполнитель<input id="coverArtist" maxlength="250"></label>
+     <button type="button" class="primary" id="findCover">Найти варианты</button>
+     <div id="coverCandidates"></div>
+   </fieldset>
+   <p role="status" id="coverStatus"></p>
+ </form>
+</dialog>
+<dialog id="sourceDialog">
+  <form method="dialog">
+    <div class="dialog-top"><h2>Добавить песню</h2><button aria-label="Close">✕</button></div>
+    <label class="button local file">Выбрать аудиофайл<input type="file" id="localAudio" accept=".wav,.mp3,.m4a,.flac,.ogg,.opus,.aac,.mp4,.webm"></label>
+    <section id="youtubeSearch" aria-label="YouTube music search">
+      <label class="form-field">Поиск на YouTube<input id="searchQuery" type="search" maxlength="150" placeholder="Название или исполнитель"></label>
+      <div class="search-actions"><button type="button" id="searchButton">Найти</button><button type="button" id="cancelSearch" hidden>Отмена</button><span id="searchStatus" role="status"></span></div>
+      <ul class="search-results" id="searchResults" hidden></ul>
+    </section>
+    <label class="form-field">Ссылка YouTube<input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…"></label>
+    <button type="button" id="previewSongLink">▶ Превью по ссылке</button>
+    <label class="check"><input id="permission" type="checkbox"> У меня есть разрешение на скачивание этого аудио с YouTube.</label>
+    <div class="dialog-actions"><button type="button" id="loadClip">Открыть клип</button><button type="button" id="selectionToPack">В пак</button><button type="button" class="primary" id="download">Загрузить аудио</button></div>
+    <details id="youtubeSetup"><summary>Настройка YouTube</summary><p id="toolStatus"></p><p>Запустите <strong>Setup-YouTube.cmd</strong> в папке приложения и заново откройте это окно.</p></details>
+    <label class="form-field" id="libraryField" hidden>Сохранённые песни<select id="library"><option value="">Choose a saved song</option></select></label>
+    <p id="sourceStatus" role="status"></p>
+  </form>
+</dialog>
+<dialog id="catalogEdit"><form method="dialog"><h2 id="editSongName"></h2><select id="targetPack"></select><div class="search-actions"><button value="move">Переместить</button><button value="remove">Удалить из каталога</button><button value="cancel">Отмена</button></div></form></dialog>
+<dialog id="settingsDialog">
+  <form method="dialog">
+    <div class="dialog-top"><h2>Настройки AKL</h2><button aria-label="Закрыть">✕</button></div>
+    <label class="form-field">Язык / Language / Dil<select id="appLanguage"><option value="ru">Русский</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+    <label class="form-field">Подпись на заставке песни<input id="introText" maxlength="70"></label>
+    <label class="form-field">YouTube · cookies<select id="youtubeBrowser"><option value="">Off</option><option value="firefox">Firefox</option><option value="edge">Edge</option><option value="chrome">Chrome</option><option value="brave">Brave</option></select></label>
+    <fieldset><legend>Фон сцены</legend>
+      <label class="button file">Фото<input id="scenePhoto" type="file" accept=".jpg,.jpeg,.png,.webp"></label>
+      <label class="button file">Добавить видео<input id="sceneMovies" type="file" accept=".mp4,.webm" multiple></label>
+      <ol id="sceneList"></ol><button id="resetScene" type="button">Вернуть стандартный фон</button>
+    </fieldset>
+    <fieldset><legend>Логотип</legend>
+      <label class="button file">Загрузить логотип<input id="sceneLogo" type="file" accept=".jpg,.jpeg,.png,.webp"></label>
+      <select id="sceneSide" aria-label="Положение логотипа"><option value="right">Верхний правый угол</option><option value="left">Верхний левый угол</option></select>
+      <button id="clearLogo" type="button">Убрать логотип</button>
+    </fieldset>
+    <details id="updates"><summary>Обновления и ускорение</summary>
+      <div id="updateList"></div>
+      <button id="checkUpdates" type="button">Проверить обновления</button>
+      <button id="installTools" type="button">Обновить yt-dlp и FFmpeg</button>
+      <button id="installCuda" type="button">Установить NVIDIA CUDA</button>
+      <label class="form-field">Номер адаптера DirectML<input id="directmlAdapter" type="number" min="0" max="15" step="1" value="0" list="directmlAdapters" required></label>
+      <datalist id="directmlAdapters"></datalist>
+      <button id="installDirectml" type="button">Установить и проверить DirectML</button>
+      <button id="installAkl" type="button" hidden>Установить новую версию AKL</button>
+    </details>
+    <output id="settingsStatus" aria-live="polite"></output>
+  </form>
+</dialog>
+<dialog id="mediaPreview" aria-labelledby="previewHeading">
+  <form method="dialog">
+    <div class="dialog-top"><h2 id="previewHeading">Предпросмотр</h2><button aria-label="Закрыть превью" autofocus>✕</button></div>
+    <strong id="previewName"></strong>
+    <small id="previewNote"></small>
+    <div id="previewHost"></div>
+    <div class="dialog-actions">
+      <a class="button" id="previewExternal" target="_blank" rel="noopener noreferrer">Открыть на сайте ↗</a>
+      <button id="previewChoose" class="primary" type="button">Выбрать</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="lyricDialog">
+  <form method="dialog">
+    <div class="dialog-top"><h2>Поиск текста</h2><button aria-label="Close">✕</button></div>
+    <label class="form-field">Песня<input id="lookupTitle" maxlength="250"></label>
+    <label class="form-field">Исполнитель<input id="lookupArtist" maxlength="250"></label>
+    <label class="form-field">Ссылка на песню для AMLL (необязательно)<input id="lookupLink" maxlength="2048" placeholder="Apple Music или Spotify"></label>
+    <p>Оставьте ссылку пустой для поиска в AMLL по названию и исполнителю. Если вставить ссылку, поиск идёт только по ID песни. Длительность не сверяется. Найденный текст заменит текущий.</p>
+    <details><summary>Пример ссылки · Винтаж — Ева</summary><input type="text" readonly aria-label="Пример ссылки Spotify" class="amll-example" value="https://open.spotify.com/track/5pS5TjcUKb8rWQSqgZ2MSm"></details>
+    <button type="button" id="lookupWords" class="primary">По словам · AMLL</button>
+    <div class="clip-search"><select id="lyricProvider" aria-label="Источник текста"><option value="lrclib">LRCLIB</option><option value="unison">Unison</option><option value="lyricsplus">LyricsPlus</option><option value="lrcmux">lrcmux</option><option value="lrcred">lrc.red</option></select><button type="button" id="lookup">Найти</button></div>
+    <label class="form-field" id="unisonLinkField" hidden>Ссылка на песню в Unison или YouTube<input type="url" id="lookupUnisonLink" maxlength="2048" placeholder="https://unison.betterlyrics.org/song/…"></label>
+    <ol id="lyricResults" class="search-results" hidden></ol>
+    <p id="lookupStatus" role="status"></p>
+  </form>
+</dialog>
+</body></html>
