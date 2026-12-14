@@ -174,6 +174,10 @@ class Handler(BaseHTTPRequestHandler):
                 tracks.append(data)
             self.json(sorted(tracks, key=lambda track: str(track.get("title", "")).casefold()))
             return
+        if path == "/api/catalog/packs":
+            names=self.server.cache/"catalog-packs"
+            self.json(sorted(p.read_text("utf8") for p in names.glob("*.txt")))
+            return
         if path == "/api/packs":
             self.json(list_exports(self.server.cache))
             return
@@ -346,6 +350,12 @@ class Handler(BaseHTTPRequestHandler):
                 meta=folder/"track.json"
                 if not meta.is_file():
                     raise ValueError("Song unavailable")
+                info=json.loads(meta.read_text("utf8"))
+                previous=info.get("pack")
+                if isinstance(previous,str) and previous:
+                    names=root/"catalog-packs"
+                    names.mkdir(exist_ok=True)
+                    (names/(sha256(previous.encode()).hexdigest()+".txt")).write_text(previous,"utf8")
                 if data.get("action")=="remove":
                     import uuid
                     trash=root/"catalog-trash"
@@ -355,7 +365,6 @@ class Handler(BaseHTTPRequestHandler):
                     pack=str(data.get("pack","")).strip()
                     if not pack or len(pack)>80:
                         raise ValueError("Invalid pack name")
-                    info=json.loads(meta.read_text("utf8"))
                     info["pack"]=pack
                     with NamedTemporaryFile(dir=folder,delete=False) as tmp:
                         tmp.write(json.dumps(info,ensure_ascii=False).encode("utf8"))

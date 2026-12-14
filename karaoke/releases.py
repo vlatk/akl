@@ -26,7 +26,7 @@ REQUIRED = {
 
 
 def release_info(read_json):
-    repo = os.environ.get("AKL_RELEASE_REPO", "").strip()
+    repo = os.environ.get("AKL_RELEASE_REPO", "vlatk/akl").strip()
     if not repo:
         return {"current": __version__, "state": "unconfigured"}
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}", repo):

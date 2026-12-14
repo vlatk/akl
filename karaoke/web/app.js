@@ -1,5 +1,4 @@
-import {showOutro} from "./lyrics.js";
-import {ttmlToLrc, parseLyrics, cue, wordProgress, renderWords, paintWords, setCover, showCaptionPair, applyScene, backgroundSnapshot} from "./lyrics.js";
+import {showOutro,ttmlToLrc, parseLyrics, cue, wordProgress, renderWords, paintWords, setCover, showCaptionPair, applyScene, backgroundSnapshot} from "./lyrics.js";
 
 const byId = id => document.getElementById(id);
 const audio = byId("audio");
@@ -1000,9 +999,11 @@ function renderCatalog() {
     const star = rowButton(favorites.includes(id) ? "★" : "☆", () => favorite(id), favorites.includes(id) ? "Убрать из избранного" : "В избранное");
     if (favorites.includes(id)) star.className = "starred";
     const actions = row.lastElementChild;
-    if (track.key && !track.demo) actions.append(rowButton("✎",()=>{
+    if (track.key && !track.demo) actions.append(rowButton("✎",async()=>{
       const dialog=byId("catalogEdit"),target=byId("targetPack");
-      const packs=[...new Set(savedTracks.map(t=>t.pack).filter(Boolean))].filter(name=>name!==track.pack);
+      let remembered;
+      try { remembered=await readJson("/api/catalog/packs"); } catch(e){status(e.message);return;}
+      const packs=[...new Set([...remembered,...savedTracks.map(t=>t.pack).filter(Boolean)])].filter(name=>name!==track.pack);
       target.replaceChildren(...packs.map(name=>new Option(name,name)));
       dialog.querySelector('[value="move"]').disabled=!packs.length;
       byId("editSongName").textContent=track.title;
