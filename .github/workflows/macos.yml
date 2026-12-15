@@ -22,7 +22,7 @@ jobs:
         run: |
           bash desktop/macos/build.sh
           codesign --verify --strict "dist/macos/Any Karaoke Locally.app"
-          lipo -verify_arch arm64 x86_64 "dist/macos/Any Karaoke Locally.app/Contents/MacOS/AKL"
+          lipo "dist/macos/Any Karaoke Locally.app/Contents/MacOS/AKL" -verify_arch arm64 x86_64
       - name: Download components and test CPU separation
         shell: bash
         run: |
