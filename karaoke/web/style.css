@@ -286,5 +286,5 @@ summary{cursor:pointer}
 
 .outro-card{position:absolute;z-index:6;top:7%;left:5%;display:flex;align-items:center;gap:.7em;padding:.55em .95em .55em .55em;border-left:3px solid #65d8eb;background:linear-gradient(105deg,#131b22f2,#18232bdd);border-radius:4px;color:#fafafa;max-width:70%;font:600 clamp(12px,2.4cqw,42px)/1.2 "Segoe UI",sans-serif;pointer-events:none;animation:outro-enter .38s ease-out}
 .outro-card[hidden]{display:none}.outro-card .intro-disc{position:static;width:2.4em;height:2.4em;flex:none}.outro-card small{display:block;color:#cad3d9;font-size:.7em;margin-top:.25em}
-.ending :is(#clip,#stageVideo,.outro-card,.singalong,iframe){opacity:var(--outro-opacity);transition:opacity .2s linear}
+.ending :is(#clip,#stageVideo,#youtube,.outro-card,.singalong){opacity:var(--outro-opacity);transition:opacity .2s linear}
 @keyframes outro-enter{from{transform:translateY(-.35em);opacity:0}}

@@ -206,7 +206,7 @@ try {
     return l.text==='Раз два' && l.words[0].space && m.wordProgress(l,0,2)===1 &&
       m.wordProgress(l,1,4)===.5 && !m.cue([l],5).active;
   })`));
-  for (const file of process.argv.slice(2)) {
+  for (const file of process.argv.slice(2).filter(arg=>arg!=="--screens")) {
     const xml=JSON.stringify(fs.readFileSync(file,"utf8"));
     const count=await evaluate("import('/lyrics.js').then(m=>m.parseLyrics(m.ttmlToLrc("+xml+")).filter(l=>l.words.length>1).length)");
     console.log(file, count, "word-timed lines");
@@ -299,6 +299,25 @@ try {
   await wait(650);
   assert.equal(await evaluate("offset.textContent"),"+0.75s");
   console.log("Cover replacement, local and catalog offsets survived reload");
+  await evaluate("audio.currentTime=audio.duration-3.5");
+  await wait(300);
+  assert(await evaluate("!document.querySelector('.outro-card').hidden && document.querySelector('.outro-card strong').textContent==='demo'"));
+  await shot("outro");
+  await evaluate("audio.currentTime=audio.duration-0.7; play.click()");
+  await wait(1100);
+  assert(await evaluate("!trackTitle.textContent && !audio.hasAttribute('src') && document.querySelector('.outro-card').hidden && !previewFrame.classList.contains('ending')"));
+  const catalogEdit=async (key, action, pack) => evaluate(
+    "fetch('/api/catalog/edit',{method:'POST',headers:{'Content-Type':'application/json','X-Karaoke':'1'},body:"+
+    JSON.stringify(JSON.stringify({key,action,pack}))+"}).then(response=>response.status)");
+  const key=name=>path.basename(name);
+  assert.equal(await catalogEdit(key(first),"move","Pack One"),200);
+  assert.equal(await catalogEdit(key(probeSong),"move","Pack Two"),200);
+  assert.equal(await catalogEdit(key(first),"move","Pack Two"),200);
+  assert.equal(await evaluate("fetch('/api/catalog/packs').then(r=>r.json()).then(names=>names.includes('Pack One'))"),true);
+  assert.equal(await catalogEdit(key(first),"remove"),200);
+  assert.equal(await evaluate("fetch('/api/library').then(r=>r.json()).then(rows=>rows.some(row=>row.key==="+JSON.stringify(key(first))+"))"),false);
+  assert.equal(fs.readdirSync(path.join(cache,"catalog-trash")).length,1);
+  console.log("Song outro and catalog move/removal passed");
   await send("Page.navigate",{url:"file:///"+path.resolve("Offline-Demo.html").replaceAll("\\","/")});
   await wait(1100);
   assert.equal(await evaluate("lyrics.querySelectorAll('.line').length"),4);

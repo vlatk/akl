@@ -1,5 +1,4 @@
-import {showOutro} from "./lyrics.js";
-import {setCover,showCaptionPair,updateCaptionWords,applyScene} from "./lyrics.js";
+import {showOutro,setCover,showCaptionPair,updateCaptionWords,applyScene} from "./lyrics.js";
 
 const channel = new BroadcastChannel("rrm-stage");
 const video = document.querySelector("#stageVideo");

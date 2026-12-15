@@ -403,7 +403,10 @@ export function showOutro(frame, visible, remaining, track) {
   frame.style.setProperty("--outro-opacity",visible ? Math.min(1,Math.max(0,remaining/1.2)) : 1);
   if (!card) return;
   card.hidden=!visible;
-  if (visible) {
+  if (visible && (card.trackTitle !== track.title || card.trackArtist !== track.artist || card.trackCover !== track.cover)) {
+    card.trackTitle=track.title;
+    card.trackArtist=track.artist;
+    card.trackCover=track.cover;
     card.querySelector("strong").textContent=track.title || "";
     card.querySelector("small").textContent=track.artist || "";
     setCover(card.firstElementChild,track.cover);

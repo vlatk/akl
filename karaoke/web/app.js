@@ -1,4 +1,4 @@
-import {showOutro,ttmlToLrc, parseLyrics, cue, wordProgress, renderWords, paintWords, setCover, showCaptionPair, applyScene, backgroundSnapshot} from "./lyrics.js";
+import {showOutro, ttmlToLrc, parseLyrics, cue, wordProgress, renderWords, paintWords, setCover, showCaptionPair, applyScene, backgroundSnapshot} from "./lyrics.js";
 
 const byId = id => document.getElementById(id);
 const audio = byId("audio");
@@ -1005,6 +1005,7 @@ function renderCatalog() {
       try { remembered=await readJson("/api/catalog/packs"); } catch(e){status(e.message);return;}
       const packs=[...new Set([...remembered,...savedTracks.map(t=>t.pack).filter(Boolean)])].filter(name=>name!==track.pack);
       target.replaceChildren(...packs.map(name=>new Option(name,name)));
+      target.hidden=!packs.length;
       dialog.querySelector('[value="move"]').disabled=!packs.length;
       byId("editSongName").textContent=track.title;
       dialog.returnValue="";
@@ -2172,7 +2173,7 @@ if (offline) {
   try { restoreSession({offsets:JSON.parse(localStorage.getItem("rrm-offsets") || "[]")}); restoreOffset(); }
   catch { /* The standalone demo also runs with local storage disabled. */ }
   byId("songSettings").hidden = true;
-  byId("installSatoshi").hidden = true;
+  byId("youtubeBrowser").closest("label").hidden = true;
   for (const id of ["stage", "compute", "separate", "findLyrics", "loadClip", "download", "youtubeSearch", "youtubeSetup",
     "selectionToPack", "previewSongLink", "packTab", "catalogFilter"])
     byId(id).hidden = true;

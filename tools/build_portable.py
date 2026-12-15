@@ -164,7 +164,7 @@ def installed_files(gpu):
             for entry in sorted(files):
                 path=Path(directory,entry).relative_to(ROOT)
                 # The verified adapter number belongs to the source computer.
-                if path != Path("directml/ready.json") and path.suffix not in (".pyc",".pyo"):
+                if path != Path("directml/ready.json") and path.suffix not in (".pyc",".pyo",".lib"):
                     yield path
 
 
@@ -196,6 +196,8 @@ def build(output, from_workspace=False, with_gpu=False):
         bin_dir.mkdir()
         for name in APP_FILES:
             copyfile(ROOT / name, bundle / name)
+        if (ROOT / "docs").is_dir():
+            copytree(ROOT / "docs", bundle / "docs")
         (bundle / "desktop").mkdir()
         for name in DESKTOP_FILES:
             copyfile(ROOT / "desktop" / name, bundle / "desktop" / name)

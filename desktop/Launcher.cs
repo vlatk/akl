@@ -43,7 +43,7 @@ class Launcher : Form {
         Shown+=async(s,e)=>{
             var names=await Task.Run(()=>{var list=new System.Collections.Generic.List<string>();
                 try{using(var q=new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController"))
-                    foreach(var item in q.Get())list.Add(Convert.ToString(item["Name"]));}catch(ManagementException){}
+                    foreach(var item in q.Get())list.Add(Convert.ToString(item["Name"]));}catch(ManagementException){}catch(UnauthorizedAccessException){}
                 return String.Join(" / ",list);});
             gpu.Text=names.Length==0?"CPU":names;
             if(names.IndexOf("NVIDIA",StringComparison.OrdinalIgnoreCase)>=0)backend="setup_nvidia";
@@ -83,7 +83,7 @@ class Launcher : Form {
                     if(code!=0)MessageBox.Show(this,"The CPU engine is ready. You can retry GPU setup in Settings.","AKL");
                 }
             }
-            Process.Start(Host);busy=false;Close();
+            Process.Start(new ProcessStartInfo(Host){WorkingDirectory=Installed});busy=false;Close();
         }catch(Exception ex){state.Text=ex.Message;action.Text=File.Exists(Host)?"Open AKL":"Retry";}
         finally{if(temp!=null && Directory.Exists(temp))try{Directory.Delete(temp,true);}catch(IOException){}
             busy=false;if(!IsDisposed){action.Enabled=true;acceleration.Enabled=true;progress.Style=ProgressBarStyle.Blocks;}}
