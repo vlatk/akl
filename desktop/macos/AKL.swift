@@ -60,7 +60,7 @@ final class Host: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
         #endif
         let description = NSTextField(wrappingLabelWithString: "One-time component setup\n\(device)")
         description.font = .systemFont(ofSize: 16, weight: .semibold)
-        install = NSButton(title: "Download components", target: self, action: #selector(download))
+        install = NSButton(title: "Download components", target: self, action: #selector(installComponents))
         install.bezelStyle = .rounded
         install.keyEquivalent = "\r"
         activity = NSProgressIndicator()
@@ -105,7 +105,7 @@ final class Host: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
         log.scrollToEndOfDocument(nil)
     }
 
-    @objc func download() {
+    @objc func installComponents() {
         if ready { startPlayer(); return }
         guard setup == nil else { return }
         install.isEnabled = false
