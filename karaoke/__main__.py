@@ -15,7 +15,7 @@ import subprocess
 import sys
 import webbrowser
 
-from .media import (MEDIA, Job, Jobs, cuda_available_to_app, fetch_audio, fetch_lyrics, find_video_clip, program, saved_track_labels, search_youtube, separate,
+from .media import (MEDIA, Job, Jobs, cuda_available_to_app, fetch_audio, fetch_lyrics, find_video_clip, mps_available, program, saved_track_labels, search_youtube, separate,
                     weights_path, youtube_id, youtube_runtime)
 from .packs import KEY, MAX_PACK, MAX_SONGS, build_pack, import_pack, list_exports, clip_source, save_clip
 from .covers import MAX_IMAGE, cover_info, find_cover, local_tags, square, store
@@ -140,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json({"ffmpeg": bool(program("ffmpeg")), "ffprobe": bool(program("ffprobe")),
                        "download": bool(program("yt-dlp")), "runtime": bool(youtube_runtime()),
                        "weights": weights_path().is_file(), "cuda": cuda_available_to_app(),
-                       "directml":directml_config()})
+                       "directml":directml_config(), "mps":mps_available(), "platform":sys.platform})
             return
         if path == "/api/cover/demo":
             self.json(cover_info(self.server.cache / "demo"))
@@ -303,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                 session = json.loads(self.rfile.read(self.length(512 * 1024)))
                 if not isinstance(session, dict):
                     raise ValueError("Invalid session.")
-                payload = {key: session[key] for key in ("queue", "history", "favorites", "pack", "packClips", "name", "offsets", "scene", "language")
+                payload = {key: session[key] for key in ("queue", "history", "favorites", "pack", "packClips", "name", "offsets", "scene", "language", "theme")
                            if key in session}
                 with NamedTemporaryFile(dir=self.server.cache, delete=False) as stream:
                     staged = Path(stream.name)
@@ -326,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Confirm that you can download and transfer the pack media.")
                 if (not isinstance(entries, list) or not 1 <= len(entries) <= MAX_SONGS or
                     not all(isinstance(item, str) and 1 <= len(item) <= 500 for item in entries) or
-                    device not in ("auto", "cpu", "cuda", "directml")):
+                    device not in ("auto", "cpu", "cuda", "directml", "mps")):
                     raise ValueError("Add up to 100 supported songs.")
                 for entry in entries:
                     if not re.fullmatch(KEY, entry):
@@ -448,7 +448,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.json({"job": self.server.jobs.start(lambda job: fetch_audio(job, root, ident))}, 202)
             elif path == "/api/separate":
                 key, device = str(data.get("key", "")), data.get("device")
-                if not re.fullmatch(KEY, key) or device not in ("auto", "cpu", "cuda", "directml"):
+                if not re.fullmatch(KEY, key) or device not in ("auto", "cpu", "cuda", "directml", "mps"):
                     raise ValueError("Invalid track or device.")
                 self.json({"job": self.server.jobs.start(lambda job: separate(job, root, key, device))}, 202)
             elif path == "/api/cancel":
@@ -516,7 +516,7 @@ class Handler(BaseHTTPRequestHandler):
                 [ffprobe,"-v","error","-protocol_whitelist","file","-format_whitelist","mov,matroska,webm",
                  "-select_streams","v:0","-show_entries","format=duration:stream=codec_type",
                  "-of","json",str(file)],
-                check=True,capture_output=True,timeout=4,creationflags=subprocess.CREATE_NO_WINDOW,
+                check=True,capture_output=True,timeout=4,creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             data = json.loads(result.stdout)
             duration = float(data["format"]["duration"])
@@ -623,7 +623,10 @@ def main():
     parser.add_argument("--stop-on-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
-    with Server(base / "RRM Karaoke" / "cache", args.port) as server:
+    default_cache = base / "RRM Karaoke" / "cache"
+    if sys.platform == "darwin":
+        default_cache = Path.home() / "Library" / "Application Support" / "Any Karaoke Locally" / "cache"
+    with Server(Path(os.environ.get("AKL_CACHE_DIR", default_cache)), args.port) as server:
         if args.stop_on_stdin:
             def wait_for_host():
                 sys.stdin.readline()

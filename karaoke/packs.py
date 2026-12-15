@@ -48,7 +48,7 @@ def check_song(job, folder, original, clip=None):
                  "-format_whitelist", "mov,mp3,wav,flac,ogg,matroska,aac",
                  "-select_streams", "v:0" if video else "a:0", "-show_entries",
                  "stream=codec_name:format=duration", "-of", "json", str(path)],
-                capture_output=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW, check=True)
+                capture_output=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True)
             info = json.loads(result.stdout)
             codec = info["streams"][0]["codec_name"]
             duration = float(info["format"]["duration"])

@@ -57,5 +57,6 @@ channel.postMessage("ready");
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
   if (window.chrome?.webview) window.chrome.webview.postMessage("close-stage");
+  else if (window.webkit?.messageHandlers.aklStage) window.webkit.messageHandlers.aklStage.postMessage("close");
   else window.close();
 });

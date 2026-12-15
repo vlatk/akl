@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from .covers import download, release_images, square
-from .media import VIDEO_ID, cuda_available_to_app, match_text, process, program, search_youtube, youtube_id, youtube_runtime
+from .media import VIDEO_ID, cuda_available_to_app, match_text, mps_available, process, program, search_youtube, youtube_id, youtube_runtime
 from .releases import install_release, release_info
 from .mdx import directml_adapters, directml_config
 
@@ -324,6 +324,8 @@ def updates_status():
     directml = directml_config()
     items = [("DirectML · GPU "+str(directml["adapter"])) if directml else "DirectML · install and verify GPU",
              "NVIDIA CUDA · " + ("ready" if cuda_available_to_app() else "unavailable")]
+    if sys.platform == "darwin":
+        items = ["Metal (MPS) - ready" if mps_available() else "CPU separation"]
     for name in ("yt-dlp", "ffmpeg"):
         exe = program(name)
         if not exe:
@@ -331,13 +333,15 @@ def updates_status():
             continue
         result = subprocess.run([exe, "--version" if name=="yt-dlp" else "-version"],
                                 capture_output=True,text=True,timeout=6,
-                                creationflags=subprocess.CREATE_NO_WINDOW)
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         items.append(name + " · " + (result.stdout.splitlines() or ["unknown version"])[0])
     try:
         release=json.loads(get("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"))
         items.append("yt-dlp GitHub · "+release["tag_name"])
     except (OSError, ValueError, KeyError):
         items.append("yt-dlp GitHub · unavailable")
+    if sys.platform == "darwin":
+        return {"items":items, "adapters":[], "app":{"state":"unconfigured"}}
     try:
         app = release_info(lambda url:json.loads(get(url)))
     except (OSError,ValueError,KeyError) as error:
@@ -347,6 +351,8 @@ def updates_status():
 
 
 def install_update(job, kind, adapter=0):
+    if sys.platform == "darwin":
+        raise ValueError("Use Components in the macOS window to manage the runtime.")
     if kind == "app":
         return install_release(job,release_info(lambda url:json.loads(get(url))))
     from tempfile import TemporaryDirectory

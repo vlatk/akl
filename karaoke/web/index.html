@@ -139,7 +139,7 @@
   </div>
   <section class="track"><div class="panel-bar"><h2>Состав пака</h2><span id="packCount">0</span></div><ol class="pack-list" id="packRows"></ol><ul class="pack-errors" id="packErrors"></ul><div id="packHistory" hidden><div class="panel-bar"><h2>Готовые ZIP</h2></div><ul class="pack-list" id="packDownloads"></ul></div></section>
 </section>
-<footer><span id="lamp"></span><span id="status" role="status">Готово</span><span id="lyricsStatus" role="status" hidden></span><button id="cancel" hidden>Отмена</button><label id="compute">Обработка <select id="device"><option value="auto">Auto</option><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option><option value="directml" disabled>DirectML</option></select></label></footer>
+<footer><span id="lamp"></span><span id="status" role="status">Готово</span><span id="lyricsStatus" role="status" hidden></span><button id="cancel" hidden>Отмена</button><label id="compute">Обработка <select id="device"><option value="auto">Auto</option><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option><option value="directml" disabled>DirectML</option><option value="mps" hidden disabled>Metal (MPS)</option></select></label></footer>
 <dialog id="clipDialog">
   <form method="dialog">
     <div class="dialog-top"><h2>Выбрать клип</h2><button aria-label="Закрыть" formnovalidate>✕</button></div>
@@ -196,6 +196,7 @@
   <form method="dialog">
     <div class="dialog-top"><h2>Настройки AKL</h2><button aria-label="Закрыть">✕</button></div>
     <label class="form-field">Язык / Language / Dil<select id="appLanguage"><option value="ru">Русский</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+    <label class="form-field">Тема<select id="appTheme"><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="system">Как в системе</option></select></label>
     <label class="form-field">Подпись на заставке песни<input id="introText" maxlength="70"></label>
     <label class="form-field">YouTube · cookies<select id="youtubeBrowser"><option value="">Off</option><option value="firefox">Firefox</option><option value="edge">Edge</option><option value="chrome">Chrome</option><option value="brave">Brave</option></select></label>
     <fieldset><legend>Фон сцены</legend>
@@ -211,11 +212,11 @@
     <details id="updates"><summary>Обновления и ускорение</summary>
       <div id="updateList"></div>
       <button id="checkUpdates" type="button">Проверить обновления</button>
-      <button id="installTools" type="button">Обновить yt-dlp и FFmpeg</button>
-      <button id="installCuda" type="button">Установить NVIDIA CUDA</button>
-      <label class="form-field">Номер адаптера DirectML<input id="directmlAdapter" type="number" min="0" max="15" step="1" value="0" list="directmlAdapters" required></label>
+      <button class="windows-component" id="installTools" type="button">Обновить yt-dlp и FFmpeg</button>
+      <button class="windows-component" id="installCuda" type="button">Установить NVIDIA CUDA</button>
+      <label class="form-field windows-component">Номер адаптера DirectML<input id="directmlAdapter" type="number" min="0" max="15" step="1" value="0" list="directmlAdapters" required></label>
       <datalist id="directmlAdapters"></datalist>
-      <button id="installDirectml" type="button">Установить и проверить DirectML</button>
+      <button class="windows-component" id="installDirectml" type="button">Установить и проверить DirectML</button>
       <button id="installAkl" type="button" hidden>Установить новую версию AKL</button>
     </details>
     <output id="settingsStatus" aria-live="polite"></output>

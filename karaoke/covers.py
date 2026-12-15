@@ -55,7 +55,7 @@ def local_tags(path):
             [probe, "-v", "error", "-protocol_whitelist", "file",
              "-format_whitelist", "mov,mp3,wav,flac,ogg,matroska,aac",
              "-show_entries", "format=duration:format_tags=title,artist,album_artist", "-of", "json", str(path)],
-            capture_output=True, timeout=4, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            capture_output=True, timeout=4, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         info = json.loads(output.stdout)["format"]
         tags = {k.lower(): v.strip()[:250] for k, v in info.get("tags", {}).items()}
         artist = tags.get("artist") or tags.get("album_artist")
@@ -112,7 +112,7 @@ def square(data):
              "-protocol_whitelist", "pipe", "-f", "image2pipe", "-i", "pipe:0",
              "-frames:v", "1", "-vf", "crop=min(iw\\,ih):min(iw\\,ih),scale=500:500,setsar=1",
              "-c:v", "mjpeg", "-q:v", "3", "-f", "image2pipe", "pipe:1"],
-            input=data, capture_output=True, timeout=8, creationflags=subprocess.CREATE_NO_WINDOW, check=True)
+            input=data, capture_output=True, timeout=8, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True)
     except subprocess.SubprocessError as exc:
         raise ValueError("Не удалось прочитать обложку.") from exc
     if not result.stdout.startswith(b"\xff\xd8") or len(result.stdout) > MAX_COVER:

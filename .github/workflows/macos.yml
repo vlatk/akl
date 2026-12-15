@@ -1,0 +1,53 @@
+name: AKL macOS
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts
+        run: |
+          bash -n desktop/macos/build.sh
+          bash -n desktop/macos/setup-components.sh
+          bash -n Uninstall-Mac.command
+      - name: Build and verify universal host
+        run: |
+          bash desktop/macos/build.sh
+          codesign --verify --strict "dist/macos/Any Karaoke Locally.app"
+          lipo -verify_arch arm64 x86_64 "dist/macos/Any Karaoke Locally.app/Contents/MacOS/AKL"
+      - name: Download components and test CPU separation
+        shell: bash
+        run: |
+          support="$(mktemp -d)"
+          bash desktop/macos/setup-components.sh "$support"
+          export AKL_TOOL_DIR="$support/components-v1/bin"
+          export KARAOKE_WEIGHTS="$support/components-v1/models/955717e8-8726e21a.th"
+          "$support/components-v1/python/bin/python3" - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from shutil import copyfile
+          from karaoke.media import Job, separate
+          with TemporaryDirectory() as temp:
+              root = Path(temp)
+              song = root / "demo"
+              song.mkdir()
+              copyfile("karaoke/web/demo.wav", song / "original.wav")
+              result = separate(Job(), root, "demo", "cpu")
+              assert result["device"] == "cpu"
+              assert all((song / name).stat().st_size for name in ("vocals.mp3", "instrumental.mp3"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AKL-macOS-universal
+          path: |
+            dist/macos/AKL-macOS-universal.zip
+            dist/macos/Uninstall-Mac.command
+          if-no-files-found: error

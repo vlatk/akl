@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 class Launcher : Form {
-    readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AKL","v0.2.0");
+    readonly string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AKL","v0.2.1");
     const string asset="AKL-Portable-CPU.zip";
     readonly Label state=new Label(), gpu=new Label();
     readonly Button action=new Button();
@@ -66,7 +66,7 @@ class Launcher : Form {
                     ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
                     using(var client=new WebClient()){
                         client.DownloadProgressChanged+=(s,e)=>progress.Value=Math.Max(0,Math.Min(100,e.ProgressPercentage));
-                        await client.DownloadFileTaskAsync(new Uri("https://github.com/vlatk/akl/releases/download/v0.2.0/"+asset),zip);
+                        await client.DownloadFileTaskAsync(new Uri("https://github.com/vlatk/akl/releases/download/v0.2.1/"+asset),zip);
                     }
                 }
                 progress.Style=ProgressBarStyle.Marquee;state.Text="Verifying and unpacking components…";

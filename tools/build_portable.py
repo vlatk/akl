@@ -24,7 +24,7 @@ WEIGHT_NAME = "955717e8-8726e21a.th"
 WEIGHTS = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/" + WEIGHT_NAME
 TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
 APP_FILES = ("Start-Desktop.cmd", "Start-Karaoke.cmd", "Setup-YouTube.cmd", "Setup-NVIDIA.cmd",
-             "Offline-Demo.html", "README.md", "LICENSE")
+             "Offline-Demo.html", "README.md", "LICENSE", "Uninstall-AKL.ps1")
 DESKTOP_FILES = ("AKL.exe", "WebView2Loader.dll", "Microsoft.Web.WebView2.Core.dll",
                  "Microsoft.Web.WebView2.WinForms.dll")
 WEBVIEW_INSTALLER = "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"

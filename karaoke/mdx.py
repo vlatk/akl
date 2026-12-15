@@ -68,6 +68,8 @@ def directml_adapters():
 
 
 def directml_config():
+    if sys.platform != "win32":
+        return None
     try:
         cfg = json.loads((DML_DIR / "ready.json").read_text(encoding="utf-8"))
         device = cfg["adapter"]

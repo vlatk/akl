@@ -1,4 +1,4 @@
-param([string]$ReleaseDir=(Join-Path $PSScriptRoot '..\dist\v0.2.0'))
+param([string]$ReleaseDir=(Join-Path $PSScriptRoot '..\dist\v0.2.1'))
 $ErrorActionPreference='Stop'
 $zip=Join-Path $ReleaseDir 'AKL-Portable-CPU.zip'
 $digest=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash

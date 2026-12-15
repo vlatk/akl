@@ -848,16 +848,29 @@ const favorites = [];
 const offsets = new Map();
 let listMode = "queue", filterMode = "all";
 let saveChain = Promise.resolve(), restored = false;
+const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+let theme = "light";
+try { theme = localStorage.getItem("akl-theme") || theme; } catch {}
+function setTheme(value) {
+  theme = ["light","dark","system"].includes(value) ? value : "light";
+  const dark = theme === "dark" || (theme === "system" && darkScheme.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  byId("appTheme").value = theme;
+  try { localStorage.setItem("akl-theme", theme); } catch {}
+}
+darkScheme.addEventListener("change", () => { if (theme === "system") setTheme(theme); });
+setTheme(theme);
 function remember() {
   if (offline || !restored) return;
   const snapshot = {queue: [...queue], history: [...recent], favorites: [...favorites],
     offsets: [...offsets], pack: [...packEntries], packClips:[...packClips], name: byId("packName").value,
-    scene:{...scene}, language};
+    scene:{...scene}, language, theme};
   saveChain = saveChain.then(() => post("/api/session", snapshot))
     .catch(() => status("Не удалось сохранить очередь и черновик пака."));
 }
 function restoreSession(data) {
   const asset = value => typeof value === "string" && /^\/scene\/[a-f0-9]{64}\.(png|jpe?g|webp|mp4|webm)$/.test(value);
+  setTheme(data.theme || theme);
   const choice = data.scene || {};
   scene.clock=Date.now();
   scene.intro = typeof choice.intro === "string" ? choice.intro.slice(0,70) : scene.intro;
@@ -1121,6 +1134,7 @@ handler("expand", "click", () => document.fullscreenElement ? document.exitFulls
 handler("offset", "click", () => setOffset(0));
 handler("packName", "input", () => { byId("packExport").hidden = true; remember(); });
 const interfaceLabels = new Map([
+  ["Тема","Theme","Tema"],["Светлая","Light","Açık"],["Тёмная","Dark","Koyu"],["Как в системе","System","Sistem"],
   ["МИНУС","Backing","Altyapı"],["МИНУСОВКА","Backing","Altyapı"],["КАРАОКЕ","Backing","Altyapı"],["ОРИГИНАЛ","Original","Orijinal"],["ВОКАЛ","Vocals","Vokal"],["МИКС","Mix","Miks"],["Текст не найден.","No lyrics found.","Şarkı sözü bulunamadı."],
   ["Пульт","Console","Konsol"],["Паки","Packs","Paketler"],
   ["＋ Добавить песню","＋ Add song","＋ Şarkı ekle"],["Второй экран","Second screen","İkinci ekran"],
@@ -1351,6 +1365,7 @@ handler("openSettings","click",()=>{
 });
 handler("introText","change",e=>{scene.intro=e.target.value;sceneChanged();});
 handler("sceneSide","change",e=>{scene.side=e.target.value;sceneChanged();});
+handler("appTheme","change",e=>{setTheme(e.target.value);remember();});
 handler("appLanguage","change",e=>{language=e.target.value;setLanguage(language);remember();});
 handler("resetScene","click",()=>{scene.backgrounds=[];scene.names=[];scene.durations=[];sceneChanged(true);});
 handler("clearLogo","click",()=>{scene.logo="";sceneChanged();});
@@ -2157,14 +2172,20 @@ if (!offline) Promise.all([refreshCatalog(), readJson("/api/session")])
 async function refreshDeviceOptions() {
   const tools=await readJson("/api/status");
   const device = byId("device");
+  const mac = tools.platform === "darwin";
+  document.documentElement.classList.toggle("platform-mac", mac);
+  const metal = device.querySelector('option[value="mps"]');
+  metal.hidden = !mac;
+  metal.disabled = !tools.mps;
   const cuda = device.querySelector('option[value="cuda"]');
   const directml=device.querySelector('option[value="directml"]');
   const auto = device.querySelector('option[value="auto"]');
+  cuda.hidden = directml.hidden = mac;
   cuda.disabled = !tools.cuda;
   directml.disabled = !tools.directml;
   cuda.textContent = tools.cuda ? "NVIDIA CUDA" : uiText("NVIDIA CUDA · нужна установка");
   directml.textContent = tools.directml ? "DirectML · GPU "+tools.directml.adapter : uiText("DirectML · нужна установка");
-  auto.textContent = "Auto · "+(tools.cuda ? "NVIDIA" : tools.directml ? "DirectML" : "CPU");
+  auto.textContent = "Auto · "+(tools.cuda ? "NVIDIA" : tools.directml ? "DirectML" : tools.mps ? "Metal" : "CPU");
   if (tools.directml) byId("directmlAdapter").value = tools.directml.adapter;
   if (device.selectedOptions[0]?.disabled) device.value = "auto";
 }

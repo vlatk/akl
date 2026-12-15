@@ -317,6 +317,13 @@ try {
   assert.equal(await catalogEdit(key(first),"remove"),200);
   assert.equal(await evaluate("fetch('/api/library').then(r=>r.json()).then(rows=>rows.some(row=>row.key==="+JSON.stringify(key(first))+"))"),false);
   assert.equal(fs.readdirSync(path.join(cache,"catalog-trash")).length,1);
+  await evaluate("appTheme.value='dark';appTheme.dispatchEvent(new Event('change'))");
+  assert.equal(await evaluate("document.documentElement.dataset.theme"),"dark");
+  for(let i=0;i<20 && await evaluate("fetch('/api/session').then(r=>r.json()).then(data=>data.theme!=='dark')");i++) await wait(100);
+  await send("Page.reload");
+  await wait(700);
+  assert.equal(await evaluate("document.documentElement.dataset.theme"),"dark");
+  await shot("dark");
   console.log("Song outro and catalog move/removal passed");
   await send("Page.navigate",{url:"file:///"+path.resolve("Offline-Demo.html").replaceAll("\\","/")});
   await wait(1100);

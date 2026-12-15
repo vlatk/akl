@@ -5,7 +5,8 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from secrets import token_hex
 from shutil import copyfile, which
-from subprocess import CREATE_NO_WINDOW, Popen
+import subprocess
+from subprocess import Popen
 from tempfile import TemporaryDirectory
 from threading import Event, Lock
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -129,8 +130,13 @@ def youtube_id(value):
     return ident
 
 
+def local_tools():
+    override = os.environ.get("AKL_TOOL_DIR")
+    return Path(override) if override else Path(__file__).resolve().parents[1] / "bin"
+
+
 def program(name):
-    exe = Path(__file__).resolve().parents[1] / "bin" / (name + ".exe")
+    exe = local_tools() / (name + (".exe" if sys.platform == "win32" else ""))
     return str(exe) if exe.is_file() else which(name)
 
 
@@ -242,14 +248,16 @@ def command_progress(log):
 def process(job, command, folder, phase, seconds=7200, output=None, log_name="progress.log"):
     env = dict(os.environ, OMP_NUM_THREADS="2", MKL_NUM_THREADS="2")
     # Demucs invokes FFmpeg and FFprobe by name, including in portable builds.
-    local_bin = Path(__file__).resolve().parents[1] / "bin"
+    local_bin = local_tools()
     env["PATH"] = str(local_bin) + os.pathsep + env.get("PATH", "")
+    if sys.platform == "darwin":
+        env["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
     job.stage(phase, elapsed=0)
     job.check()
     log = folder / log_name
     started = time.monotonic()
     with log.open("wb") as stream, Popen(
-        command, stdin=-3, stdout=output or stream, stderr=stream, creationflags=CREATE_NO_WINDOW, env=env
+        command, stdin=-3, stdout=output or stream, stderr=stream, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=env
     ) as child:
         while child.poll() is None:
             if job.stop.wait(.35):
@@ -367,6 +375,20 @@ def cuda_available_to_app():
         return False
 
 
+@lru_cache(maxsize=1)
+def mps_available():
+    if sys.platform != "darwin":
+        return False
+    try:
+        probe = subprocess.run(
+            [sys.executable, "-I", "-c",
+             "import torch; assert torch.backends.mps.is_available(); torch.ones(1, device='mps').cpu()"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        return probe.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def demucs_command(device, cuda_packages=None):
     if device == "cuda" and (cuda_packages is not None or cuda_install_ready()):
         return [sys.executable, "-u", "-c", CUDA_INIT, str(cuda_packages or GPU_PACKAGES)]
@@ -386,8 +408,12 @@ def separate(job, root, key, device, cuda_packages=None):
     if automatic:
         if cuda_available_to_app():
             device = "cuda"
+        elif mps_available():
+            device = "mps"
         else:
             device = "directml" if directml_config() else "cpu"
+    if device == "mps" and not mps_available():
+        raise ValueError("Metal acceleration is unavailable. Select Auto or CPU.")
     if device == "directml":
         try:
             separate_directml(job,root,folder,original)
@@ -426,17 +452,26 @@ def separate(job, root, key, device, cuda_packages=None):
             if handle.getnframes() > 900 * handle.getframerate():
                 raise ValueError("Separation currently supports tracks up to 15 minutes.")
         log_name = "demucs.log"
-        try:
-            process(job, [*demucs_command(device, cuda_packages), "--repo", str(repo), "-n", "955717e8",
-                          "-d", device, "--shifts", "0", "--segment", "4", "-j", "1",
+        def render(backend):
+            process(job, [*demucs_command(backend, cuda_packages), "--repo", str(repo), "-n", "955717e8",
+                          "-d", backend, "--shifts", "0", "--segment", "4", "-j", "1",
                           "--two-stems", "vocals", "--clip-mode", "clamp", "--mp3",
                           "--mp3-bitrate", "192",
                           "-o", str(staging / "separated"), str(wav)], staging,
-                    f"Separating vocals ({device.upper()})", log_name=log_name)
+                    f"Separating vocals ({backend.upper()})", log_name=log_name)
+
+        try:
+            render(device)
         except RuntimeError as error:
-            if device == "cuda" and "Torch not compiled with CUDA enabled" in str(error):
+            if automatic and device == "mps":
+                print(f"Metal separation failed in Auto: {error}", file=sys.stderr)
+                job.stage("Metal unavailable; using CPU")
+                device = "cpu"
+                render(device)
+            elif device == "cuda" and "Torch not compiled with CUDA enabled" in str(error):
                 raise RuntimeError("CUDA is unavailable in this runtime. Run Setup-NVIDIA.cmd or select CPU.") from error
-            raise
+            else:
+                raise
         finally:
             log = staging / log_name
             if log.is_file():

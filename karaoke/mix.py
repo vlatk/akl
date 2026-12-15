@@ -92,7 +92,7 @@ def prepare(files, target):
         stream.write(header(0))
         stream.flush()
         subprocess.run(command, stdout=stream, stderr=subprocess.PIPE, check=True,
-                       creationflags=subprocess.CREATE_NO_WINDOW, timeout=100)
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=100)
     total = (target.stat().st_size - len(header(0))) // FRAME
     count = total - PAD
     if count <= 0:
