@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from functools import lru_cache
+from functools import lru_cache, wraps
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -392,7 +392,43 @@ def mps_available():
 def demucs_command(device, cuda_packages=None):
     if device == "cuda" and (cuda_packages is not None or cuda_install_ready()):
         return [sys.executable, "-u", "-c", CUDA_INIT, str(cuda_packages or GPU_PACKAGES)]
+    if device == "mps":
+        return [sys.executable, "-u", "-c", "from karaoke.media import run_mps_demucs; run_mps_demucs()"]
     return [sys.executable, "-u", "-m", "demucs"]
+
+
+def mps_convolution(operation):
+    """Keep the original model and retry only a convolution hit by the Metal size guard."""
+    cpu_shapes = set()
+
+    @wraps(operation)
+    def run(input, weight, bias=None, *args, **kwargs):
+        if input.device.type != "mps":
+            return operation(input, weight, bias, *args, **kwargs)
+        key = (input.shape, weight.shape, repr(args), repr(kwargs))
+        if key not in cpu_shapes:
+            try:
+                return operation(input, weight, bias, *args, **kwargs)
+            except NotImplementedError as error:
+                if "65536" not in str(error) or "MPS device" not in str(error):
+                    raise
+                cpu_shapes.add(key)
+                print(f"Metal: {operation.__name__}{tuple(input.shape)} exceeds the size limit; "
+                      "running this convolution on CPU.", file=sys.stderr)
+        result = operation(input.cpu(), weight.cpu(), None if bias is None else bias.cpu(), *args, **kwargs)
+        return result.to(input.device)
+
+    return run
+
+
+def run_mps_demucs():
+    # PyTorch's dispatcher fallback does not catch this exception inside a Metal kernel.
+    # Limit the workaround to this subprocess so it cannot change other models or backends.
+    import runpy
+    import torch.nn.functional as functional
+    for name in ("conv1d", "conv2d", "conv_transpose1d", "conv_transpose2d"):
+        setattr(functional, name, mps_convolution(getattr(functional, name)))
+    runpy.run_module("demucs", run_name="__main__", alter_sys=True)
 
 
 def separate(job, root, key, device, cuda_packages=None):
