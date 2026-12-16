@@ -1,61 +1,76 @@
-# Any Karaoke Locally · AKL
+# Any Karaoke Locally (AKL)
 
-Караоке-пульт с Windows-версией и портом для macOS с отдельным экраном для зала. Ведущий готовит следующую песню и управляет громкостью подсказочного вокала, пока зрители видят клип и синхронный текст. Разделение звука работает на компьютере. Подготовленный пак можно взять на площадку без интернета.
+AKL is a desktop karaoke controller for Windows and macOS. Queue the next song and adjust guide vocals from the operator console while the audience sees the video and synchronized lyrics on a separate screen. AKL separates the audio on your computer. Prepare song packs in advance to use them at a venue without internet access.
 
-![Рабочий экран оператора](docs/operator.png)
+![AKL operator console](docs/operator.png)
 
-## Первый запуск
+## Install AKL
 
-1. Скачайте **AKL-Setup.exe** из [релизов](https://github.com/vlatk/akl/releases). Запустите загрузчик и установите базовый пакет. Для автономной установки положите рядом соответствующий **AKL-Portable-CPU.zip** того же релиза.
-2. Загрузчик покажет доступные видеоадаптеры. CPU достаточно для запуска. По желанию установите рекомендованный ускоритель или добавьте его позже в настройках.
-3. Откройте пульт, выберите локальную песню или найдите запись на YouTube. Запустите разделение, выберите клип и проверьте текст в превью.
-4. Подключите монитор в режиме расширенного рабочего стола Windows и откройте сцену на втором экране. Перетащите песни из каталога в очередь.
+### Windows x64
 
-## Внешний вид
+1. Download **AKL-Setup.exe** from the [latest Windows release](https://github.com/vlatk/akl/releases/tag/v0.2.1) and run it. The launcher downloads and verifies **AKL-Portable-CPU.zip**, which includes a private Python runtime.
+2. Choose the recommended GPU accelerator if your system supports one. The CPU engine works on its own, and you can install the accelerator later in Settings.
+3. For an offline installation, download the setup executable and the matching CPU ZIP into the same folder before starting the launcher.
 
-В настройках выберите светлую металлическую тему, тёмную графитовую или тему системы. Выбор сохраняется между запусками.
+### macOS 13 or later
 
-## macOS 13+
+1. Download **AKL-macOS-universal.zip** from the [macOS 0.2.2 release](https://github.com/vlatk/akl/releases/tag/v0.2.2-macos), extract it, and open **Any Karaoke Locally.app**.
+2. On first launch, click **Download components**. AKL downloads its own Python, PyTorch, Demucs, FFmpeg, FFprobe, yt-dlp, Deno, and model files. This step requires internet access. You can use previously prepared songs offline afterward.
+3. On Apple Silicon, **Auto** tries Metal (MPS). Version 0.2.2 handles PyTorch's convolution size limit by running the affected operation on the CPU and returning its output to Metal. Other Metal failures can still trigger a full CPU retry in **Auto**. Intel Macs can use the CPU engine.
 
-Сборка для разработчика запускается на Mac с Xcode Command Line Tools командой `bash desktop/macos/build.sh`. В `dist/macos` появятся универсальное приложение для Apple Silicon и Intel, ZIP и скрипт удаления. Для сборки требуется macOS SDK, который идёт в комплекте Xcode Command Line Tools. GitHub Actions тоже может собрать ZIP на macOS.
+The macOS bundle contains executables for both Apple Silicon and Intel. The component installer and CPU separation passed on an Apple Silicon GitHub Actions runner. Metal and Intel separation still need hardware verification. The Mac build has an ad hoc signature and has not been notarized by Apple.
 
-При первом запуске `Any Karaoke Locally.app` откроет окно загрузки компонентов. AKL скачает собственный Python, PyTorch, Demucs, FFmpeg / FFprobe, yt-dlp, Deno и модель. Компоненты хранятся в папке приложения в Library. Установка не требует системного Python или Homebrew. Пакеты CUDA и DirectML относятся к Windows.
+## Run a show
 
-Apple Silicon использует Metal (MPS), если пробный запуск успешен. Режим Auto повторяет разделение на CPU при сбое Metal. Для Intel используется совместимая сборка PyTorch 2.2.2, с CPU как совместимым режимом. Для публичной Mac-сборки из загрузок потребуется подпись Developer ID и нотариализация.
+1. Open a local song or find a recording on YouTube. Start separation, choose a video, and check the lyrics in the preview.
+2. Connect an external display in extended desktop mode and open the stage view on that display.
+3. Drag songs from the catalog into the queue. The operator console also keeps play history and favorites.
 
-## Удаление
+- **Mixer.** Adjust the original recording, instrumental, vocals, video audio, and master level independently. Raise the vocal fader to give the singer a guide over the instrumental.
+- **Lyrics.** Automatic search starts with Unison and also checks lrcmux, LyricsPlus, LRCLIB, and lrc.red. You can choose a match manually, search AMLL, import LRC, SRT, or TTML files, and save a timing offset for each song.
+- **Stage.** Lyrics can highlight by line or word, depending on the source timing. A countdown appears before the next entry after a long pause. The song card appears in the final five seconds and fades with the clip as the player returns to the background.
+- **Appearance.** Choose the light metallic, dark graphite, or system theme. Customize cover art, the intro caption, background images, a background video playlist, and a translucent logo. Videos keep their original aspect ratio.
+- **Catalog.** Use the pencil button to move a song to another pack in the local catalog or remove it from the catalog.
 
-На Windows закройте AKL и запустите `Uninstall-AKL.ps1`. Для извлечённой копии используйте скрипт из корня этой копии или укажите её через `-PortableFolder`. На Mac запустите `Uninstall-Mac.command` рядом с приложением или передайте путь к приложению первым аргументом. Оба скрипта показывают папки и требуют ввести `DELETE AKL`. Удаление включает локальный каталог песен, паки, настройки и загруженные компоненты.
+![Song card at the end of playback](docs/outro.png)
 
-## На чём написано
+## Song packs
 
-Сервер, каталог и аудиопроцессы написаны на Python. Пульт и сцена используют HTML, CSS и JavaScript. Windows-окно использует C# и WebView2, а Mac-окно — Swift и WKWebView. Windows ZIP содержит свой Python.
+![Song pack builder](docs/packs.png)
 
-## Во время выступления
+Add individual songs or a public Spotify or YouTube playlist, choose alternate video versions if needed, and start preparation. The exported ZIP contains the prepared audio tracks and available song assets. Import it on another computer running AKL. Catalog edits only affect the local copy of a pack, so export it again to share those edits.
 
-- Оригинал, инструментал, вокал, звук видео и мастер регулируются раздельно. Для подсказки певцу поднимайте вокал поверх инструментала.
-- Поиск текста начинает с Unison. AKL проверяет также lrcmux, LyricsPlus, LRCLIB и lrc.red. Есть ручной выбор варианта, импорт LRC/SRT/TTML, поиск AMLL и сохранение сдвига текста для песни.
-- Сцена различает построчный и пословный тайминг. Перед вступлением после паузы появляется отсчёт. В последние пять секунд карточка с обложкой напоминает название и исполнителя, затем пульт освобождается для следующей песни.
-- Можно выбрать обложку, задать подпись вступления, фоны и последовательность фоновых видео, разместить полупрозрачный логотип. Клип сохраняет исходные пропорции.
-- Каталог поддерживает очередь, историю и избранное. Карандаш у записи позволяет перенести песню в другой представленный в каталоге пак или убрать её из локального каталога.
+## Uninstall
 
-![Финальная карточка песни](docs/outro.png)
+- **Windows.** Close AKL and run `Uninstall-AKL.ps1`. For an extracted portable copy, run the script from that copy's root folder or specify its path with `-PortableFolder`.
+- **macOS.** Close AKL and run `Uninstall-Mac.command` beside the application, or pass the path to the application as the script's first argument.
 
-## Паки
+Both scripts list the affected folders and ask you to type `DELETE AKL`. Removal includes the local song catalog, downloaded components, packs, and settings.
 
-![Вкладка сборки паков](docs/packs.png)
+## Build from source
 
-Добавьте отдельные песни или публичный плейлист Spotify / YouTube, при необходимости выберите версию клипа и запустите подготовку. Экспортируемый ZIP содержит подготовленные аудиодорожки и доступные материалы песни. Импортируйте его на другом ПК с AKL. Редактирование локального каталога не переписывает уже экспортированные архивы.
+The audio engine and catalog are written in Python. The operator console and stage use HTML, CSS, and JavaScript. The Windows host uses C# and WebView2, and the macOS host uses Swift and WKWebView.
 
-## Исходники и сборка
+### Windows development
 
-Основной код находится в `karaoke/`, интерфейс пульта и сцены — в `karaoke/web/`, Windows-хост WebView2 и загрузчик — в `desktop/`. Для запуска из исходников нужны Windows x64, Python 3.11 и .NET Framework 4.8. Запустите `Setup-Working-Folder.cmd`. Для сборки хоста разместите в desktop сборки .NET Framework Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll и нативный x64 WebView2Loader.dll из SDK Microsoft.Web.WebView2. Запустите `Start-Desktop.cmd`. Для типографики релиза положите приобретённый напрямую у Fontshare Satoshi-Bold.otf в karaoke/web/. Без него работает системный Segoe UI. Перед упаковкой сгенерируйте Offline-Demo.html командой runtime\python -m tools.build_offline. Для сборки загрузчика запустите desktop/Build-Launcher.ps1 после создания релизного ZIP. Для полного офлайн-комплекта нужен x64 standalone WebView2 installer в prerequisites. Тесты запускаются командой `runtime\python -m tools.verify`.
+1. Use Windows x64 with Python 3.11 and .NET Framework 4.8, then run `Setup-Working-Folder.cmd`.
+2. From the Microsoft WebView2 SDK, put the .NET Framework builds of `Microsoft.Web.WebView2.Core.dll` and `Microsoft.Web.WebView2.WinForms.dll`, plus the native x64 `WebView2Loader.dll`, in `desktop/`. Run `Start-Desktop.cmd`.
+3. Run `runtime\python -m tools.verify` to test the application. Before packaging, generate the offline demo with `runtime\python -m tools.build_offline`. For a fully offline package, place the x64 standalone WebView2 installer in `prerequisites/`.
+4. Build the Windows ZIP with `runtime\python -m tools.build_portable --from-workspace`, then build the launcher with `desktop/Build-Launcher.ps1` using the matching ZIP.
 
-Графический референс пульта — **Evolution Pro 2**: металлические панели, аппаратные фейдеры, превью сцены над очередью. AKL — самостоятельный проект. Исходный код AKL распространяется по Apache-2.0. Компоненты третьих сторон, шрифты и медиа сохраняют собственные условия использования.
+### macOS development
 
-## Нюансы
+Run `bash desktop/macos/build.sh` on a Mac with the Xcode Command Line Tools installed. The universal application, ZIP, and uninstaller go to `dist/macos/`. The GitHub Actions macOS workflow builds the bundle, verifies both architectures, and runs an audio separation smoke test.
 
-- Поиск, новые загрузки и первая установка через интернет зависят от внешних сервисов. Для работы офлайн заранее подготовьте песни, клипы и тексты.
-- Видеоклип и студийная запись могут иметь разные вступления. Проверьте синхронизацию до выступления. Пословная подсветка зависит от исходного тайминга. Автосборка пака принимает LRC, выбранный в плеере TTML можно сохранить в песню заранее.
-- На старых CPU разделение может занимать больше времени, чем длится песня. CUDA и DirectML зависят от драйвера и доступной памяти. Работа на AMD требует отдельной проверки на конкретном адаптере.
-- Для роликов, требующих входа, можно выбрать браузер в настройках. Доступ определяется учётной записью и YouTube. Для публичного исполнения и передачи паков используйте материалы, на которые у вас есть соответствующие права.
+The optional Satoshi font can be downloaded directly from Fontshare and placed at `karaoke/web/Satoshi-Bold.otf`. AKL uses a system fallback when the font is absent.
+
+## Notes
+
+- Search, new media downloads, and a first-time online setup depend on external services. Prepare the required audio, lyrics, and clips in advance for an offline show.
+- A video edit can begin at a different point than the studio recording. Check synchronization before a performance. Word highlighting depends on the available timestamps. Automatic pack preparation uses LRC, and you can save a TTML match to a song beforehand through the player.
+- Separation may take longer than the song's duration on older CPUs. GPU acceleration depends on the driver, hardware, and available memory. Select a signed-in browser in Settings if the source video requires authentication.
+- Use media you have the right to perform publicly or share in a pack.
+
+## Design and license
+
+**Evolution Pro 2** inspired the metal panels, hardware-style faders, and stage preview above the queue. AKL is an independent project. The source code is licensed under [Apache-2.0](LICENSE). Third-party software, fonts, and media retain their respective licenses.
